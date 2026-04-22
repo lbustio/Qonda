@@ -1,0 +1,16 @@
+name: qonda
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - fastapi
+  - uvicorn
+  - pydantic
+  - starlette
+  - aiofiles
+  - pyyaml
+  - jinja2
+  - pip
+  - pip:
+      - python-multipart

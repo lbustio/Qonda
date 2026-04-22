@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qonda | Conda Environment Manager</title>
+  <meta name="description" content="Gestión profesional de entornos virtuales Conda con una interfaz moderna y eficiente.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="logo">
+        <h1>QONDA</h1>
+      </div>
+      <nav class="nav">
+        <button id="btn-refresh" class="btn-icon" title="Refrescar entornos">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+          Refrescar
+        </button>
+        <button id="btn-new-env" class="btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Nuevo Entorno
+        </button>
+        <button id="btn-import-yaml" class="btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importar YAML
+        </button>
+        <button id="btn-import-xenv" class="btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Importar .xenv
+        </button>
+        <button id="btn-cancel-import-xenv" class="btn-secondary is-hidden">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Cancelar import
+        </button>
+        <input type="file" id="input-import-yaml" accept=".yml,.yaml" style="display: none;">
+        <input type="file" id="input-import-xenv" accept=".xenv" style="display: none;">
+      </nav>
+      <div class="env-list-container">
+        <h3>Entornos</h3>
+        <ul id="env-list">
+        </ul>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="main-header">
+        <div class="breadcrumb">
+          <span id="current-env-name">Selecciona un entorno</span>
+        </div>
+        <div class="header-actions" id="env-actions" style="display: none;">
+          <button id="btn-export-env" class="btn-primary" title="Exportar entorno seleccionado como .xenv">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar .xenv
+          </button>
+          <button id="btn-cancel-export" class="btn-secondary is-hidden" title="Cancelar exportación en curso">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            Cancelar
+          </button>
+          <button id="btn-rename" class="btn-secondary">Renombrar</button>
+          <button id="btn-delete" class="btn-danger">Eliminar</button>
+        </div>
+      </header>
+
+      <div id="main-view" class="info-layout" style="display: none;">
+        <div class="info-section">
+          <div id="env-details-panel" class="details-panel glass">
+            <div class="details-grid">
+              <div class="detail-item">
+                <label>Python</label>
+                <span id="detail-python">-</span>
+              </div>
+              <div class="detail-item">
+                <label>Tamaño</label>
+                <span id="detail-size">-</span>
+              </div>
+              <div class="detail-item">
+                <label>Paquetes</label>
+                <span id="detail-packages">-</span>
+              </div>
+              <div class="detail-item">
+                <label>Plataforma</label>
+                <span id="detail-platform">-</span>
+              </div>
+              <div class="detail-item">
+                <label>Creado</label>
+                <span id="detail-created">-</span>
+              </div>
+              <div class="detail-item">
+                <label>Último Uso</label>
+                <span id="detail-last-used">-</span>
+              </div>
+              <div class="detail-item" style="grid-column: span 2;">
+                <label>Canales Principales</label>
+                <span id="detail-channels" style="color: var(--primary-light);">-</span>
+              </div>
+              <div class="detail-item" style="grid-column: span 2;">
+                <label>Ruta del Entorno</label>
+                <span id="detail-path" style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-dim); word-break: break-all;">-</span>
+              </div>
+              <div class="detail-item" style="grid-column: span 2;">
+                <label>Ejecutable Python</label>
+                <span id="detail-python-path" style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-dim); word-break: break-all;">-</span>
+              </div>
+            </div>
+            <div class="description-section">
+              <label for="env-description">Descripción</label>
+              <textarea id="env-description" placeholder="Añade una descripción para este entorno..."></textarea>
+              <button id="btn-save-description" class="btn-primary btn-sm">Guardar Escripción</button>
+            </div>
+          </div>
+
+          <!-- Console / Terminal Panel Integrated -->
+          <div id="console-container" class="glass integrated">
+            <div class="console-header">
+              <span>Terminal de Eventos</span>
+              <div class="console-actions">
+                <button id="btn-clear-console" title="Limpiar Consola">🗑️</button>
+              </div>
+            </div>
+            <div id="console-body">
+              <div class="console-line system">Listo para operar...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="package-view">
+        <div class="search-bar">
+          <input type="text" id="package-search" placeholder="Buscar paquetes...">
+        </div>
+        <div class="table-container glass">
+          <table>
+            <thead>
+              <tr>
+                <th>Paquete</th>
+                <th>Versión</th>
+                <th>Build</th>
+                <th>Canal</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="package-list">
+              <!-- Packages will be injected here -->
+              <tr>
+                <td colspan="5" class="empty-state">Selecciona un entorno para ver sus paquetes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal for New Env -->
+    <div id="modal-new-env" class="modal">
+      <div class="modal-content glass" style="width: 550px;">
+        <h2>Crear Nuevo Entorno</h2>
+        <form id="form-new-env">
+          <div class="form-group">
+            <label>Nombre del Entorno</label>
+            <input type="text" id="new-env-name" placeholder="ej: mi-proyecto-ia" required>
+          </div>
+          <div class="form-group">
+            <label>Versión de Python</label>
+            <select id="new-env-python">
+              <option value="3.11">3.11</option>
+              <option value="3.10">3.10</option>
+              <option value="3.9">3.9</option>
+              <option value="3.8">3.8</option>
+            </select>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" id="btn-close-modal">Cancelar</button>
+            <button type="submit" class="btn-primary">Crear Entorno</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal for Delete Confirmation -->
+    <div id="modal-delete-confirmation" class="modal">
+      <div class="modal-content glass delete-modal" style="width: 420px;">
+        <div id="delete-modal-confirmation-content" style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <div class="delete-modal-header">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--danger);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h2>¿Eliminar Entorno?</h2>
+          </div>
+          <div class="delete-modal-content">
+            <p id="delete-modal-name" style="font-weight: 600; font-size: 1.1rem; color: var(--text-main);"></p>
+            <p id="delete-modal-details" style="color: var(--text-dim); font-size: 0.9rem; margin-top: 0.5rem;"></p>
+          </div>
+          <div class="delete-modal-warning">
+            <p style="color: var(--text-dim); font-size: 0.85rem;">Esta acción no se puede deshacer. Se eliminarán todos los paquetes y archivos del entorno.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" id="btn-delete-cancel">Cancelar</button>
+            <button type="button" class="btn-danger" id="btn-delete-confirm">Eliminar Entorno</button>
+          </div>
+        </div>
+        <div id="delete-modal-loading" class="delete-modal-loading">
+          <div class="loader"></div>
+          <p>Eliminando entorno...</p>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">Este proceso puede tomar unos momentos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+    <!-- Console / Terminal Panel Integrated (Remove from absolute position) -->
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
