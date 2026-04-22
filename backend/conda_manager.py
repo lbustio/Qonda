@@ -241,6 +241,251 @@ class CondaManager:
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
 
+    def install_packages(self, env_name, packages, channels=None, progress=None, should_cancel=None):
+        """
+        Install packages into an existing Conda environment.
+        """
+        executable = self._find_conda_executable()
+        if not executable:
+            raise OSError("No se encontro conda/mamba/micromamba para instalar paquetes")
+
+        _emit_progress(progress, "Iniciando instalacion de paquetes", "step", f"{env_name}: {', '.join(packages)}")
+        
+        cmd = [executable, "install", "-n", env_name, "-y"]
+        if channels:
+            for c in channels:
+                cmd.extend(["-c", c])
+        cmd.extend(packages)
+
+        _emit_progress(progress, "Ejecutando conda install", "step", " ".join(cmd))
+        
+        try:
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                encoding='utf-8',
+                errors='replace',
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+                shell=False
+            )
+
+            for line in process.stdout:
+                if line.strip():
+                    _emit_progress(progress, line.strip(), "info")
+                if _import_cancel_requested(should_cancel):
+                    process.terminate()
+                    raise ImportCancelled("Instalacion cancelada por el usuario")
+
+            process.wait(timeout=60 * 30)
+            if process.returncode != 0:
+                raise OSError(f"Conda termino con codigo {process.returncode}")
+
+            _emit_progress(progress, "Paquetes instalados con exito", "success", env_name)
+            self._invalidate_caches()
+            return True
+        except Exception as exc:
+            raise exc
+
+    def search_packages(self, query):
+        """
+        Search for packages in online channels using conda search.
+        """
+        executable = self._find_conda_executable()
+        if not executable:
+            raise OSError("No se encontro conda/mamba para buscar paquetes")
+
+        # Limitamos la búsqueda a los primeros caracteres para evitar lentitud
+        if len(query) < 2:
+            return {}
+
+        cmd = [executable, "search", query, "--json"]
+        
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, shell=False)
+            if result.returncode != 0:
+                # Si no encuentra nada, conda search a veces devuelve error 1
+                return {}
+            
+            return json.loads(result.stdout)
+        except Exception:
+            return {}
+
+    def create_env(self, name, python_version="3.9", packages=None, progress=None, should_cancel=None):
+        """
+        Create a new Conda environment.
+        """
+        executable = self._find_conda_executable()
+        if not executable:
+            raise OSError("No se encontro conda/mamba/micromamba para crear el entorno")
+
+        _emit_progress(progress, "Iniciando creacion de entorno", "step", f"{name} (Python {python_version})")
+        
+        cmd = [executable, "create", "-n", name, f"python={python_version}", "-y"]
+        if packages:
+            cmd.extend(packages)
+
+        _emit_progress(progress, "Ejecutando comando Conda", "step", " ".join(cmd))
+        _check_import_cancelled(should_cancel)
+
+        try:
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                encoding='utf-8',
+                errors='replace',
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+                shell=False
+            )
+
+            for line in process.stdout:
+                if line.strip():
+                    _emit_progress(progress, line.strip(), "info")
+                if _import_cancel_requested(should_cancel):
+                    process.terminate()
+                    raise ImportCancelled("Creacion cancelada por el usuario")
+
+            process.wait(timeout=60 * 30) # 30 min max
+
+            if process.returncode != 0:
+                raise OSError(f"Conda termino con codigo {process.returncode}")
+
+            _emit_progress(progress, "Entorno creado exitosamente", "success", name)
+            self._invalidate_caches()
+            return True
+
+        except subprocess.TimeoutExpired:
+            process.kill()
+            raise OSError("La creacion del entorno tomo demasiado tiempo")
+        except Exception as exc:
+            raise exc
+
+    def clone_env(self, old_name, new_name, progress=None, should_cancel=None):
+        """
+        Clone an existing Conda environment.
+        """
+        executable = self._find_conda_executable()
+        if not executable:
+            raise OSError("No se encontro conda/mamba/micromamba para clonar el entorno")
+
+        _emit_progress(progress, "Iniciando clonacion de entorno", "step", f"{old_name} -> {new_name}")
+        
+        cmd = [executable, "create", "-n", new_name, "--clone", old_name, "-y"]
+        _check_import_cancelled(should_cancel)
+        
+        try:
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                encoding='utf-8',
+                errors='replace',
+                text=True,
+                bufsize=1,
+                universal_newlines=True,
+                shell=False
+            )
+
+            for line in process.stdout:
+                if line.strip():
+                    _emit_progress(progress, line.strip(), "info")
+                if _import_cancel_requested(should_cancel):
+                    process.terminate()
+                    raise ImportCancelled("Clonacion cancelada por el usuario")
+
+            process.wait(timeout=60 * 30)
+            if process.returncode != 0:
+                raise OSError(f"Fallo la clonacion (codigo {process.returncode})")
+
+            _emit_progress(progress, "Clonacion completada con exito", "success", new_name)
+            self._invalidate_caches()
+            return True
+        except Exception as exc:
+            raise exc
+
+    def rename_env(self, old_name, new_name, progress=None, should_cancel=None):
+        """
+        Rename a Conda environment by cloning and deleting.
+        """
+        _emit_progress(progress, "Iniciando renombrado de entorno", "step", f"{old_name} -> {new_name}")
+        _emit_progress(progress, "Paso 1: Clonando entorno", "step", "Esto preservara todos los paquetes")
+        
+        try:
+            self.clone_env(old_name, new_name, progress=progress, should_cancel=should_cancel)
+            
+            # 2. Delete old
+            _emit_progress(progress, "Paso 2: Eliminando entorno original", "step", old_name)
+            self.delete_env(old_name)
+            _emit_progress(progress, "Entorno original eliminado", "success", old_name)
+            
+            _emit_progress(progress, "Renombrado finalizado con exito", "success", new_name)
+            return True
+
+        except Exception as exc:
+            raise exc
+
+    def create_env_from_yaml(self, yaml_content, name=None, progress=None, should_cancel=None):
+        """
+        Create a new environment from a YAML string.
+        """
+        temp_root = _export_temp_root()
+        work_dir = Path(tempfile.mkdtemp(prefix="qonda-yaml-", dir=temp_root))
+        yml_path = work_dir / "environment.yml"
+        
+        try:
+            # We assume yaml_content is already validated or we validate here
+            # For simplicity, we just write it.
+            # If name is provided, we override the name in YAML
+            import yaml
+            data = yaml.safe_load(yaml_content)
+            if name:
+                data["name"] = name
+            
+            yml_path.write_text(_dump_environment_yml(data), encoding="utf-8")
+            
+            result = self._rebuild_xenv_from_yaml(
+                {"rebuild": {"environment_yml": data}}, 
+                data["name"], 
+                work_dir, 
+                progress=progress, 
+                should_cancel=should_cancel
+            )
+            return result
+        finally:
+            shutil.rmtree(work_dir, ignore_errors=True)
+
+    def remove_package(self, env_name, package_name):
+        """
+        Remove a package from a Conda environment.
+        """
+        executable = self._find_conda_executable()
+        if not executable:
+            raise OSError("No se encontro conda/mamba/micromamba para eliminar el paquete")
+
+        try:
+            result = subprocess.run(
+                [executable, "remove", "-n", env_name, package_name, "-y"],
+                capture_output=True,
+                encoding='utf-8',
+                errors='replace',
+                text=True,
+                timeout=60 * 5,
+                check=False,
+                shell=False
+            )
+            if result.returncode != 0:
+                raise OSError(result.stderr.strip() or f"Conda termino con codigo {result.returncode}")
+            
+            self._invalidate_caches()
+            return True
+        except Exception as exc:
+            raise exc
+
     def delete_env(self, name, env_path=None):
         """
         Delete a Conda environment.
@@ -274,6 +519,8 @@ class CondaManager:
             result = subprocess.run(
                 [executable, "env", "remove", "-n", env["name"], "-y"],
                 capture_output=True,
+                encoding='utf-8',
+                errors='replace',
                 text=True,
                 timeout=60 * 5,
                 check=False,
@@ -359,6 +606,8 @@ class CondaManager:
             result = subprocess.run(
                 [executable, "env", "create", "-f", str(yml_path)],
                 capture_output=True,
+                encoding='utf-8',
+                errors='replace',
                 text=True,
                 timeout=60 * 60,
                 check=False,
@@ -378,20 +627,46 @@ class CondaManager:
         return {"path": env["path"] if env else "", "file_count": 0}
 
     def _find_conda_executable(self):
-        for executable in self._candidate_conda_executables():
-            try:
-                result = subprocess.run(
-                    [executable, "--version"],
-                    capture_output=True,
-                    text=True,
-                    timeout=5,
-                    check=False,
-                    shell=False,
-                )
-            except (OSError, subprocess.SubprocessError):
-                continue
-            if result.returncode == 0:
-                return executable
+        """
+        Robustly find the conda/mamba executable across Windows, Mac, and Linux.
+        """
+        # 1. Check environment variable first
+        env_exe = os.environ.get("CONDA_EXE")
+        if env_exe and os.path.exists(env_exe):
+            return env_exe
+
+        # 2. Common names in PATH
+        for name in ["micromamba", "mamba", "conda"]:
+            found = shutil.which(name)
+            if found:
+                return found
+
+        # 3. Common installation paths for Mac/Linux if not in PATH
+        common_paths = [
+            Path.home() / "miniconda3" / "bin" / "conda",
+            Path.home() / "anaconda3" / "bin" / "conda",
+            Path.home() / "micromamba" / "micromamba",
+            Path("/opt/anaconda3/bin/conda"),
+            Path("/usr/local/bin/conda"),
+            Path("/opt/homebrew/bin/micromamba"), # Mac M1/M2
+            Path("/opt/homebrew/bin/mamba"),
+            Path("/opt/homebrew/bin/conda"),
+        ]
+        
+        # Windows specific common paths
+        if os.name == "nt":
+            prog_data = os.environ.get("ProgramData", "C:\\ProgramData")
+            common_paths.extend([
+                Path(prog_data) / "miniconda3" / "Scripts" / "conda.exe",
+                Path(prog_data) / "anaconda3" / "Scripts" / "conda.exe",
+                Path.home() / "miniconda3" / "Scripts" / "conda.exe",
+                Path.home() / "anaconda3" / "Scripts" / "conda.exe",
+            ])
+
+        for p in common_paths:
+            if p.exists():
+                return str(p)
+
         return None
 
     def _default_envs_dir(self):
@@ -472,7 +747,9 @@ class CondaManager:
                 result = subprocess.run(
                     [executable, "env", "list", "--json"],
                     capture_output=True,
-                    text=True,
+                    encoding='utf-8',
+                errors='replace',
+                text=True,
                     timeout=12,
                     check=False,
                     shell=False,

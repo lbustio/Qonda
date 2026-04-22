@@ -117,6 +117,8 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -157,7 +159,10 @@ cython_debug/
 
 # Qonda specific
 .qonda_tmp/
+data/*
+!data/.gitkeep
 env_metadata.json
+qonda_auth.db
 *.xenv
 
 # Node.js

@@ -11,6 +11,9 @@ dependencies:
   - aiofiles
   - pyyaml
   - jinja2
+  - bcrypt
+  - python-jose
+  - passlib
   - pip
   - pip:
       - python-multipart

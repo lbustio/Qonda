@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Qonda | Conda Environment Manager</title>
+  <title>Qonda! | Conda Environment Manager</title>
   <meta name="description" content="Gestión profesional de entornos virtuales Conda con una interfaz moderna y eficiente.">
-  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/style.css?v=app-shell-polish-1">
 </head>
 <body>
   <div id="app">
     <aside class="sidebar">
       <div class="logo">
-        <h1>QONDA</h1>
+        <div>
+          <h1>Qonda!</h1>
+          <span>Conda Control Station</span>
+        </div>
+        <button id="btn-show-settings" class="btn-ghost btn-xs" title="Configuración de Usuario">Ajustes</button>
       </div>
       <nav class="nav">
         <button id="btn-refresh" class="btn-icon" title="Refrescar entornos">
@@ -47,6 +51,7 @@
     <main class="content">
       <header class="main-header">
         <div class="breadcrumb">
+          <span class="page-kicker">Panel operativo</span>
           <span id="current-env-name">Selecciona un entorno</span>
         </div>
         <div class="header-actions" id="env-actions" style="display: none;">
@@ -58,6 +63,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
             Cancelar
           </button>
+          <button id="btn-clone" class="btn-secondary" title="Clonar este entorno">Clonar</button>
           <button id="btn-rename" class="btn-secondary">Renombrar</button>
           <button id="btn-delete" class="btn-danger">Eliminar</button>
         </div>
@@ -91,23 +97,23 @@
                 <label>Último Uso</label>
                 <span id="detail-last-used">-</span>
               </div>
-              <div class="detail-item" style="grid-column: span 2;">
+              <div class="detail-item detail-wide">
                 <label>Canales Principales</label>
-                <span id="detail-channels" style="color: var(--primary-light);">-</span>
+                <span id="detail-channels" class="detail-accent">-</span>
               </div>
-              <div class="detail-item" style="grid-column: span 2;">
+              <div class="detail-item detail-wide">
                 <label>Ruta del Entorno</label>
-                <span id="detail-path" style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-dim); word-break: break-all;">-</span>
+                <span id="detail-path" class="detail-path">-</span>
               </div>
-              <div class="detail-item" style="grid-column: span 2;">
+              <div class="detail-item detail-wide">
                 <label>Ejecutable Python</label>
-                <span id="detail-python-path" style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-dim); word-break: break-all;">-</span>
+                <span id="detail-python-path" class="detail-path">-</span>
               </div>
             </div>
             <div class="description-section">
               <label for="env-description">Descripción</label>
               <textarea id="env-description" placeholder="Añade una descripción para este entorno..."></textarea>
-              <button id="btn-save-description" class="btn-primary btn-sm">Guardar Escripción</button>
+              <button id="btn-save-description" class="btn-primary btn-sm">Guardar descripción</button>
             </div>
           </div>
 
@@ -116,7 +122,7 @@
             <div class="console-header">
               <span>Terminal de Eventos</span>
               <div class="console-actions">
-                <button id="btn-clear-console" title="Limpiar Consola">🗑️</button>
+                <button id="btn-clear-console" title="Limpiar Consola">Limpiar</button>
               </div>
             </div>
             <div id="console-body">
@@ -127,8 +133,21 @@
       </div>
 
       <section class="package-view">
-        <div class="search-bar">
-          <input type="text" id="package-search" placeholder="Buscar paquetes...">
+        <div class="section-header">
+          <div>
+            <span class="page-kicker">Inventario</span>
+            <h2>Paquetes del entorno</h2>
+          </div>
+        </div>
+        <div class="package-controls">
+          <div class="install-bar glass">
+            <input type="text" id="install-package-input" placeholder="Nombre del paquete (ej: pandas numpy=1.24)">
+            <button id="btn-search-package" class="btn-secondary btn-sm" title="Buscar versiones online">Buscar</button>
+            <button id="btn-install-package" class="btn-primary btn-sm">Instalar Paquete</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" id="package-search" placeholder="Buscar en instalados...">
+          </div>
         </div>
         <div class="table-container glass">
           <table>
@@ -154,9 +173,13 @@
 
     <!-- Modal for New Env -->
     <div id="modal-new-env" class="modal">
-      <div class="modal-content glass" style="width: 550px;">
-        <h2>Crear Nuevo Entorno</h2>
-        <form id="form-new-env">
+      <div class="modal-content glass app-modal">
+        <div class="modal-header">
+          <span class="modal-kicker">Nuevo entorno</span>
+          <h2>Crear entorno</h2>
+          <p class="modal-subtitle">Define el nombre y la version base de Python para preparar el entorno.</p>
+        </div>
+        <form id="form-new-env" class="modal-form">
           <div class="form-group">
             <label>Nombre del Entorno</label>
             <input type="text" id="new-env-name" placeholder="ej: mi-proyecto-ia" required>
@@ -179,20 +202,62 @@
       </div>
     </div>
 
+    <!-- Modal for Rename Env -->
+    <div id="modal-rename-env" class="modal">
+      <div class="modal-content glass app-modal">
+        <div class="modal-header">
+          <span class="modal-kicker">Mantenimiento</span>
+          <h2>Renombrar entorno</h2>
+          <p class="modal-subtitle">Conda realiza este proceso clonando el entorno y eliminando el original.</p>
+        </div>
+        <form id="form-rename-env" class="modal-form">
+          <div class="form-group">
+            <label>Nuevo Nombre</label>
+            <input type="text" id="rename-env-new-name" placeholder="nuevo-nombre" required>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" id="btn-close-rename-modal">Cancelar</button>
+            <button type="submit" class="btn-primary">Renombrar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal for Clone Env -->
+    <div id="modal-clone-env" class="modal">
+      <div class="modal-content glass app-modal">
+        <div class="modal-header">
+          <span class="modal-kicker">Duplicar entorno</span>
+          <h2>Clonar entorno</h2>
+          <p class="modal-subtitle">Crea una copia con los mismos paquetes y versiones del entorno seleccionado.</p>
+        </div>
+        <form id="form-clone-env" class="modal-form">
+          <div class="form-group">
+            <label>Nombre del Nuevo Entorno</label>
+            <input type="text" id="clone-env-new-name" placeholder="ej: mi-entorno-copia" required>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" id="btn-close-clone-modal">Cancelar</button>
+            <button type="submit" class="btn-primary">Clonar Entorno</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Modal for Delete Confirmation -->
     <div id="modal-delete-confirmation" class="modal">
-      <div class="modal-content glass delete-modal" style="width: 420px;">
-        <div id="delete-modal-confirmation-content" style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <div class="modal-content glass app-modal delete-modal">
+        <div id="delete-modal-confirmation-content" class="delete-modal-confirmation-content">
           <div class="delete-modal-header">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--danger);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <svg class="delete-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <h2>¿Eliminar Entorno?</h2>
           </div>
           <div class="delete-modal-content">
-            <p id="delete-modal-name" style="font-weight: 600; font-size: 1.1rem; color: var(--text-main);"></p>
-            <p id="delete-modal-details" style="color: var(--text-dim); font-size: 0.9rem; margin-top: 0.5rem;"></p>
+            <p id="delete-modal-name" class="delete-modal-name"></p>
+            <p id="delete-modal-details" class="delete-modal-details"></p>
           </div>
           <div class="delete-modal-warning">
-            <p style="color: var(--text-dim); font-size: 0.85rem;">Esta acción no se puede deshacer. Se eliminarán todos los paquetes y archivos del entorno.</p>
+            <p>Esta acción no se puede deshacer. Se eliminarán todos los paquetes y archivos del entorno.</p>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn-ghost" id="btn-delete-cancel">Cancelar</button>
@@ -202,7 +267,112 @@
         <div id="delete-modal-loading" class="delete-modal-loading">
           <div class="loader"></div>
           <p>Eliminando entorno...</p>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">Este proceso puede tomar unos momentos</p>
+          <p class="delete-loading-note">Este proceso puede tomar unos momentos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal for Login -->
+    <div id="modal-login" class="modal active">
+      <div class="modal-content glass login-modal">
+        <div class="login-header">
+          <div class="login-badge">Acceso seguro</div>
+          <div class="logo-large">Qonda!</div>
+          <p>Gestión local de entornos Conda</p>
+        </div>
+        <form id="form-login" action="/login" method="post" enctype="application/x-www-form-urlencoded">
+          <div class="login-copy">
+            <h2>Inicia sesión</h2>
+            <span>Introduce tus credenciales para continuar al panel operativo.</span>
+          </div>
+          <div class="form-group login-field">
+            <label for="login-username">Usuario</label>
+            <input type="text" id="login-username" name="username" placeholder="admin" autocomplete="username" required>
+          </div>
+          <div class="form-group login-field">
+            <label for="login-password">Contraseña</label>
+            <input type="password" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <div id="login-error" class="error-text" style="display: none;"></div>
+          <button type="submit" class="btn-primary login-submit">Acceder al sistema</button>
+          <p class="login-footnote">Sesión protegida con token local. Tus credenciales no se muestran ni se guardan en texto plano.</p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal for Settings -->
+    <div id="modal-settings" class="modal">
+      <div class="modal-content glass app-modal settings-modal">
+        <div class="modal-header">
+          <span class="modal-kicker">Acceso seguro</span>
+          <h2>Configuración de Seguridad</h2>
+          <p class="modal-subtitle">Gestiona las credenciales de acceso único al sistema.</p>
+        </div>
+        <form id="form-settings" class="settings-form">
+          <div class="form-group">
+            <label>Nombre de Usuario</label>
+            <input type="text" id="settings-username" required>
+          </div>
+          <div class="form-group">
+            <label>Contraseña Actual (requerido)</label>
+            <input type="password" id="settings-current-password" required>
+          </div>
+          <hr class="form-divider">
+          <div class="form-group">
+            <label>Nueva Contraseña (opcional)</label>
+            <input type="password" id="settings-new-password" placeholder="Dejar en blanco para no cambiar">
+          </div>
+          <div class="form-group">
+            <label>Confirmar Nueva Contraseña</label>
+            <input type="password" id="settings-confirm-password">
+          </div>
+          <div id="settings-error" class="error-text" style="display: none;"></div>
+          <div id="settings-success" class="success-text" style="display: none;"></div>
+          <div class="modal-footer settings-actions">
+            <button type="button" class="btn-ghost" id="btn-close-settings">Cancelar</button>
+            <button type="submit" class="btn-primary">Guardar Cambios</button>
+            <button type="button" class="btn-danger btn-sm" id="btn-logout">Cerrar Sesión</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal for Search Results -->
+    <div id="modal-search-results" class="modal">
+      <div class="modal-content glass app-modal search-modal">
+        <div class="modal-header modal-header-row">
+          <div>
+            <span class="modal-kicker">Canales Conda</span>
+            <h2>Resultados de Búsqueda Online</h2>
+            <p class="modal-subtitle">Selecciona una version disponible para instalarla en el entorno activo.</p>
+          </div>
+          <button type="button" class="btn-ghost" id="btn-close-search-results">Cerrar</button>
+        </div>
+        <div id="search-loading" class="search-loading" style="display: none;">
+          <div class="loader loader-sm"></div>
+          <div>
+            <strong>Calma, estamos buscando...</strong>
+            <span>Consultando versiones disponibles en los canales Conda.</span>
+          </div>
+        </div>
+        <div id="search-results-container" class="search-results-container">
+          <table class="search-results-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Versión</th>
+                <th>Canal</th>
+                <th>Plataforma</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="search-results-body">
+              <!-- Results will be injected here -->
+            </tbody>
+          </table>
+          <div id="search-no-results" class="search-no-results" style="display: none;">
+            No se encontraron paquetes que coincidan con la búsqueda.
+          </div>
         </div>
       </div>
     </div>
@@ -211,6 +381,95 @@
     <div id="toast-container" class="toast-container"></div>
     <!-- Console / Terminal Panel Integrated (Remove from absolute position) -->
   </div>
-  <script type="module" src="/src/main.js"></script>
+  <script>
+    window.qondaLogLoginEvent = function qondaLogLoginEvent(event, detail, extra) {
+      const username = document.getElementById('login-username');
+      const password = document.getElementById('login-password');
+      const payload = {
+        event,
+        detail: detail || null,
+        href: window.location.href,
+        username_length: username ? username.value.length : null,
+        has_password: password ? password.value.length > 0 : null,
+        extra: extra || null
+      };
+      const body = JSON.stringify(payload);
+
+      try {
+        console.log('[LOGIN UI]', payload);
+        if (navigator.sendBeacon) {
+          const blob = new Blob([body], { type: 'application/json' });
+          if (navigator.sendBeacon('/login-events', blob)) return;
+        }
+        fetch('/login-events', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+          keepalive: true
+        }).catch(() => {});
+      } catch (error) {
+        console.warn('[LOGIN UI] No se pudo enviar telemetria', error);
+      }
+    };
+
+    window.addEventListener('error', function (event) {
+      window.qondaLogLoginEvent('window-error', event.message, {
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno
+      });
+    });
+
+    window.addEventListener('unhandledrejection', function (event) {
+      window.qondaLogLoginEvent('unhandled-rejection', String(event.reason));
+    });
+
+    document.addEventListener('click', function (event) {
+      if (event.target && event.target.closest('#form-login button[type="submit"]')) {
+        window.qondaLogLoginEvent('login-button-click', 'Boton Acceder clickeado');
+      }
+    }, true);
+
+    window.qondaFallbackLogin = async function qondaFallbackLogin(event) {
+      event.preventDefault();
+      window.qondaLogLoginEvent('fallback-submit-start', 'Submit capturado por script inline');
+      const form = event.currentTarget;
+      const errorBox = document.getElementById('login-error');
+      const button = form.querySelector('button[type="submit"]');
+      const originalText = button.textContent;
+
+      errorBox.style.display = 'none';
+      button.disabled = true;
+      button.textContent = 'Accediendo...';
+
+      try {
+        const formData = new FormData(form);
+
+        window.qondaLogLoginEvent('fallback-fetch-start', 'Enviando POST /login');
+        const response = await fetch('/login', { method: 'POST', body: formData });
+        window.qondaLogLoginEvent('fallback-fetch-response', `POST /login respondio ${response.status}`);
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.detail || `Login respondio ${response.status}`);
+        }
+
+        const data = await response.json();
+        localStorage.setItem('qonda_token', data.access_token);
+        window.qondaLogLoginEvent('fallback-login-success', 'Token guardado, recargando pagina');
+        window.location.reload();
+      } catch (error) {
+        window.qondaLogLoginEvent('fallback-login-error', error.message || String(error));
+        errorBox.textContent = error.message || 'No se pudo conectar con el backend';
+        errorBox.style.display = 'block';
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    };
+
+    window.qondaLogLoginEvent('login-inline-ready', 'Script inline de diagnostico cargado');
+    document.getElementById('form-login')?.addEventListener('submit', window.qondaFallbackLogin);
+  </script>
+  <script type="module" src="/src/main.js?v=search-single-package-1"></script>
 </body>
 </html>
